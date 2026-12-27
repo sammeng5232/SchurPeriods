@@ -1,0 +1,555 @@
+\documentclass[11pt,oneside,reqno]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amssymb,microtype}
+\usepackage[letterpaper,textwidth=6.1in,textheight=9.1in,centering]{geometry}
+\usepackage[hidelinks,pdftitle={How large can a Schur--van der Waerden modulus be?}]{hyperref}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\SW}{\mathrm{SW}}
+\newcommand{\ZZ}{\mathbb Z}
+\newcommand{\ff}{\mathbb F}
+\newcommand{\br}[1]{\{1,\ldots,#1\}}
+\newcommand{\floor}[1]{\lfloor #1\rfloor}
+\newcommand{\dist}[1]{\lVert #1\rVert_{\mathbb R/\ZZ}}
+\newcommand{\ee}{\mathrm e}
+\title[Schur--van der Waerden moduli]{How large can a Schur--van der Waerden modulus be?}
+\author{Zijun Meng}
+\date{27 December 2026}
+\subjclass[2020]{05D10, 11B25, 11B75}
+\keywords{Schur triples, arithmetic progressions, sum-free sets, cyclic groups, Ramsey theory}
+\begin{document}
+\begin{abstract}
+Let $M(t)$ be the largest modulus admitting a sum-free set that meets
+every $t$-term arithmetic progression of nonzero step. Draitsev's
+construction already implies that $M(t)$ grows faster than any
+polynomial. We give a quantitative refinement. For $n\ge3$ every prime
+$2^{100n^2}<q\le 2^{100n^2+1}$ is admissible at length $2^{256n}$.
+Counting multiple failed tests at each point outside the set lets us
+keep the number of frequencies per coordinate fixed. We also explain
+how to deduce the same growth scale, $\log M(t)\ge c(\log t)^2$, from
+Cao's lemmas on $w(3,k)$. The direct construction and factorial upper
+bounds for the cyclic and interval problems are verified in Lean~4.
+\end{abstract}
+\maketitle
+
+\section{The two coloring problems}\label{sec:intro}
+Fix an integer $t\ge2$. Color an initial segment of the positive
+integers red and blue. We want to avoid both a red
+solution of $x+y=z$ and a blue arithmetic progression of length $t$.
+The summands $x$ and $y$ may be equal. Write $\SW(t)$ for the least $N$
+such that every coloring of $\br{N}$ contains one of these patterns.
+A progression here has positive integer step.
+
+One way to construct a coloring of a long interval is to repeat a short
+list of colors. For $q\ge2$, call $q$ \emph{admissible at length $t$}
+if some $A\subseteq\ZZ/q\ZZ$ satisfies
+\[
+  (A+A)\cap A=\varnothing,\qquad
+  \{a,a+d,\ldots,a+(t-1)d\}\cap A\ne\varnothing
+  \quad(a,d\in\ZZ/q\ZZ,\ d\ne0).
+\]
+Here $A+A$ consists of all sums of two members of $A$, taken modulo
+$q$. The first condition says that $A$ is \emph{sum-free}. The second
+permits repeated residues when the order of $d$ is less than $t$. Let
+$M(t)$ be the largest admissible modulus. The choice $A=\{1\}$ works
+modulo $2$ for all $t\ge2$, and the upper bound below ensures finiteness.
+
+If $q$ is admissible, color an integer red exactly when its residue lies
+in $A$. In the interval $\br{q(t-1)}$ every $t$-term progression has step
+less than $q$, so it meets the red set. Thus $\SW(t)>q(t-1)$.
+
+For example, take $t=4$, $q=5$ and $A=\{2,3\}$. The sums modulo $5$
+are $4,0,1$. Every four-term progression with nonzero step visits four
+distinct residues, so it cannot fit inside the three-element complement
+of $A$. Repeating the colors gives a coloring of $\br{15}$ with neither
+forbidden pattern. Hence $M(4)\ge5$ and $\SW(4)>15$.
+
+Buehler \cite[\S6, Question~4]{buehler} asks how fast $M(t)$ grows.
+In his notation, admissibility means $t_{\min}(q)\le t$.
+
+\begin{theorem}\label{thm:main}
+For every $t\ge2$, with $r=\floor{t/2}$, we have
+\[
+   M(t)<2^{r+1}r!,\qquad (t-1)M(t)<\SW(t)\le 3t\cdot t!.
+\]
+For $t\ge 2^{768}$, put $n=\floor{(\log_2 t)/256}$. Then
+\[
+                      M(t)>2^{100 n^2}.
+\]
+\end{theorem}
+
+\subsection*{Our contribution}
+Theorem~\ref{thm:prime} gives a direct, quantitative
+refinement of Draitsev's construction. At length $2^{256n}$ it works
+for \emph{every} prime $q$ with $2^{100n^2}<q\le2^{100n^2+1}$, for
+each $n\ge3$. Counting several failed tests at once gives a fixed frequency
+cutoff. The upper bounds use a classical
+Ramsey argument, with a choice of signs that reduces the number of
+multipliers in the cyclic case to $\floor{t/2}$.
+
+\subsection*{What follows from Draitsev's construction}
+Buehler \cite[Propositions 9 and 10]{buehler} proved a linear lower
+bound for $M(t)$ and the sharper transfer $\SW(t)\ge q(t-1)+2$ for
+admissible $q$. Draitsev \cite{draitsev} answered Buehler's
+Question~3 by ruling out a polynomial upper bound for $\SW(t)$.
+Here is a short deduction of superpolynomial growth for $M(t)$ from
+the intermediate lemmas of his proof.
+
+Fix an integer $m\ge1$. Write $D=3m+1$ for the dimension,
+$L=36D+1$ for the number of frequencies per coordinate and $A_m=2L^D$.
+Suppose that $B$ is an integer and $q$ a prime satisfying
+\[
+             B>2^DL^{2D^2}4^{m+1},\qquad q>B^m .
+\]
+The threshold on $B$ is the quantity called \texttt{cost} in
+\cite{draitsev}. Under these hypotheses, Draitsev's \texttt{select\_point}, \texttt{hit} and \texttt{sum\_free}
+give a sum-free set modulo $q$ meeting the progressions of length
+$A_m B$ with \emph{arbitrary} starting point and $1\le d\le B^m$.
+The coloring is periodic because the circle coordinates have denominator
+$q$. Choose $B^m<q\le2B^m$ by Bertrand's postulate. If $B^m<d<q$,
+read the progression backwards. A progression starting at $a$ now
+starts at $a+(A_m B-1)d$ and has step $q-d\le B^m$. This proves
+admissibility at length $A_m B$, hence at every greater length. Taking
+$B=\floor{t/A_m}$ gives
+\[
+                  M(t)>\floor{t/A_m}^{\,m}
+       \qquad\text{for all sufficiently large $t$ depending on $m$.}
+\]
+For each fixed $k$, choosing $m=k+1$ gives $M(t)>t^k$ for all
+sufficiently large $t$.
+
+\subsection*{How the estimates change}
+Draitsev maps each residue to $D$ points on a circle and tests which
+ones land in the middle third. For each step, the proof discards
+coordinates involved in short frequency relations. It allows up to $m$
+discarded coordinates and up to $m$ failed tests for a red point.
+Consequently a blue point guarantees at least one failure on the
+remaining coordinates. The resulting estimate requires $L>36D$.
+
+We use different thresholds for the two counts. With $D=6n$, we
+discard fewer than $n$ coordinates and allow a red point to fail up to
+$2n-1$ tests. Each blue point then fails at least $n$ tests on the remaining coordinates.
+Counting all these failures in \eqref{eq:miss} reduces the requirement
+to $nL>36D$, so $L=256$ works for all $n$. In the counting argument
+we specify just $n$ pairs of frequencies witnessing a bad step and
+sum directly over the $q-1$ steps. These estimates give the explicit
+prime range in Theorem~\ref{thm:prime}.
+
+\subsection*{Relation to Cao}
+The number $w(3,k)$ is the least interval length forcing a three-term
+progression in one prescribed color or a $k$-term progression in the
+other. Cao \cite{cao} proved $w(3,k)\ge\exp(c(\log k)^2)$ for some
+$c>0$ and all sufficiently large $k$. In Section~\ref{sec:cao}
+we show how to adapt his auxiliary lemmas to recover
+$\log M(t)\ge c'(\log t)^2$. This deduction uses a translate of a
+union of boxes and a rotation on a finite grid. Our proof of Theorem~\ref{thm:prime}
+uses Draitsev's middle-third test and finite geometric sums, with
+the rotation chosen directly over a finite field.
+
+The order of $\log M(t)$ remains open between $(\log t)^2$ and
+$t\log t$. The estimates do not improve the small numerical records
+in \cite{buehler}.
+
+\section{Two upper bounds}
+We use the difference argument behind Schur's theorem \cite{schur}
+and the neighborhood recurrence for multicolor triangle Ramsey numbers.
+The vertices will be integers and each pair $xy$ will receive a color
+determined by a red multiple of $y-x$. These auxiliary colors are
+distinct from the red and blue of the original problem. In the cyclic
+case we also record a sign, which we call the label. The point of
+distinguishing the two is that a single step of the recurrence can
+eliminate a multiplier with both signs.
+
+\begin{samepage}
+\begin{lemma}\label{lem:cover}
+Suppose every pair of a finite ordered set carries a color among $s$
+colors and a label among $b$ labels. Assume that whenever $x<y<z$ and
+$xy,xz$ have the same color and label, $yz$ cannot have that color with
+any label. Then the set has size at most $C_b(s)$, where
+\[
+               C_b(0)=1,\qquad C_b(s)=1+bs\,C_b(s-1)\quad(s\ge1).
+\]
+\end{lemma}
+
+\begin{proof}
+With no colors there can be no pair. Otherwise choose the least vertex
+of a nonempty set. Group the other vertices by the color and label of
+their pair with it. Within each group one color is excluded, and induction
+gives the recurrence.
+\end{proof}
+\end{samepage}
+
+For $b=1$ and $b=2$, respectively, the recurrence gives
+\begin{equation}\label{eq:cap}
+     C_1(s)+1\le3s!\quad(s\ge1),\qquad
+     C_2(s)+1\le2^{s+1}s!\quad(s\ge0).
+\end{equation}
+Indeed, the initial cases are $C_1(1)=2$ and $C_2(0)=1$. At every
+subsequent step $bs\ge2$, so $C_b(s)+1\le bs(C_b(s-1)+1)$.
+
+\subsection*{The interval}
+Assume a coloring of $\br N$ avoids both patterns and $N\ge 3t\cdot t!$.
+Use the ordered vertices $0,1,\ldots,3t!-1$. For each pair $x<y$, put
+$d=y-x$ and choose a color $k\in\br t$ for which $kd$ is red. Such a
+color exists because $d,2d,\ldots,td$ cannot all be blue.
+If $xy,xz,yz$ all had color $k$, the three red numbers would satisfy
+$k(y-x)+k(z-y)=k(z-x)$. Lemma~\ref{lem:cover} with one label gives
+$3t!\le C_1(t)$, contradicting \eqref{eq:cap}.
+
+\subsection*{The cyclic group}
+Let $A$ witness admissibility modulo $q$, and order the representatives
+$0,\ldots,q-1$. For a pair $x<y$ put $d=y-x$. The progression
+\[
+                  -rd,\,(-r+1)d,\,\ldots,\,(t-1-r)d
+\]
+meets $A$. Since $0\notin A$, we can choose a color $1\le k\le r$ and
+a sign $\varepsilon$ with $\varepsilon kd\in A$. The sign is the label.
+For $x<y<z$, if the first two edges from $x$ have the same color and
+sign, both $\varepsilon k(y-x)$ and $\varepsilon k(z-x)$ lie in $A$.
+Neither their difference nor its negative can lie in $A$, by sum-freeness.
+This excludes color $k$ on $yz$ with either sign. Now $q\le C_2(r)$,
+as required.
+
+\section{Choosing a periodic coloring}
+We prove the lower bound in the following form.
+
+\begin{theorem}\label{thm:prime}
+Let $n\ge3$ be an integer and $t\ge2^{256n}$. Every prime $q$ in the
+interval
+\[
+                         2^{100n^2}<q\le2\cdot2^{100n^2}
+\]
+is admissible at length $t$.
+\end{theorem}
+
+Fix $n,t,q$ as in Theorem~\ref{thm:prime}. Write $\ff_q$ for the field
+of residues modulo $q$. We use $D$ coordinates and $L$ frequencies per
+coordinate. The parameter $B$ determines the separation we will require
+between frequencies. We take
+\begin{equation}\label{eq:params}
+                   D=6n,\qquad L=256,\qquad B=2^{207n}.
+\end{equation}
+In particular $L\le B\le q$. For $v\in\ff_q^D$ set $\theta_j=v_j/q$ for
+$1\le j\le D$, using representatives from $0$ to $q-1$. Following
+Draitsev's middle-third construction \cite{draitsev}, color $x$ red if
+\begin{equation}\label{eq:test}
+    \{x\theta_j\}\in(1/3,2/3)
+       \quad\text{for all but at most $2n-1$ coordinates }j,
+\end{equation}
+where braces denote the fractional part. Adding $q$ to $x$ preserves
+every fractional part, so this colors $\ZZ/q\ZZ$.
+
+For any three red residues some coordinate passes the test for all three,
+since $3(2n-1)<D$. Two numbers in $(1/3,2/3)$ have sum in $(2/3,4/3)$,
+whose fractional part is outside the open middle third. Consequently the
+red set is sum-free for every $v$. It remains to choose $v$ so that every
+progression meets it.
+
+\subsection*{Exceptional coordinates}
+For a real number $s$, write $\dist{s}$ for its distance to the nearest
+integer. Let $\mathcal H=\{0,\ldots,L-1\}^D$. For a nonzero step
+$d\in\ff_q$ call $j$ \emph{exceptional} if there exist $u,w\in\mathcal H$
+whose last differing coordinate is $j$ and for which
+\begin{equation}\label{eq:near}
+                 \dist{d(u-w)\cdot\theta}<1/B.
+\end{equation}
+We use the representative of $d$ in $\{1,\ldots,q-1\}$. The inequality
+is independent of this choice. For instance, if $u-w$ is the $j$th
+unit vector, the condition means that the $j$th point on the circle
+moves by less than $1/B$ per step. General pairs detect small changes
+in integer linear combinations of coordinates.
+
+\begin{lemma}\label{lem:count}
+There exists $v\in\ff_q^D$ such that every nonzero step has fewer than
+$n$ exceptional coordinates.
+\end{lemma}
+
+\begin{proof}
+We use Draitsev's triangular change of variables \cite{draitsev}.
+Fix a step $d$, a set $I$ of $n$ indices, and one witnessing pair
+$u^{(j)},w^{(j)}$ for each $j\in I$, prescribing only that its last
+differing coordinate is $j$. Replace $v_j$ for $j\in I$ by
+\[
+                d\big(u^{(j)}-w^{(j)}\big)\cdot v\pmod q
+\]
+and retain $v_j$ for $j\notin I$. This is a triangular linear change of
+variables over $\ff_q$. Its diagonal entries are nonzero because
+$d\ne0$ and the differing digits differ by less than $L\le q$ in
+absolute value. It is therefore a bijection.
+
+For \eqref{eq:near} to hold at a prescribed index, the new coordinate
+must belong to a set of size at most $2(\floor{q/B}+1)\le4q/B$.
+Thus the fraction of vectors satisfying all $n$ conditions is at most
+$(4/B)^n$. Draitsev's \texttt{Record} in \cite{draitsev} stores pairs
+for all $D$ coordinates. Here only the $n$ pairs indexed by $I$ enter
+the event. There are fewer than $q$ steps, at most $2^D$ choices of
+$I$, and at most $L^{2Dn}$ choices for these pairs. The fraction of
+vectors ruled out is bounded by
+\[
+       q\,2^D L^{2Dn}(4/B)^n
+       \le 2^{100n^2+1+6n+96n^2+2n-207n^2}
+       =2^{1+8n-11n^2}<1 .
+\]
+This proves the claim.
+\end{proof}
+
+\section{Counting misses along a progression}\label{sec:misses}
+Fix $v$ as in Lemma~\ref{lem:count}, a step $d\ne0$ and any starting
+point $a$. Let $I$ be the exceptional coordinates for $d$. We use only
+frequencies in the box
+\[
+          H=\{u\in\mathcal H:u_j=0\text{ for every }j\in I\}.
+\]
+If $u,w\in H$ are distinct, their last differing coordinate is outside
+$I$, so
+\begin{equation}\label{eq:sep}
+                      \dist{d(u-w)\cdot\theta}\ge1/B .
+\end{equation}
+Write $\ee(s)=\exp(2\pi \mathrm i s)$ and
+$K_\ell(s)=\sum_{h=0}^{\ell-1}\ee(hs)$. For $s\notin\ZZ$ the geometric
+sum satisfies
+\begin{equation}\label{eq:kernel}
+      |K_\ell(s)|\le\frac{2}{|1-\ee(s)|}
+                   \le\frac{1}{2\dist{s}} .
+\end{equation}
+Indeed, $|1-\ee(s)|=2\sin(\pi\dist{s})$ and
+$\sin(\pi u)\ge2u$ for $0\le u\le1/2$ by concavity.
+
+For $X\subseteq H$ put
+\[
+ F_X(x)=\sum_{u\in X}\ee\Big(\sum_{j=1}^D u_j(x\theta_j+1/2)\Big),
+ \qquad E_X=\sum_{i=0}^{t-1}|F_X(a+id)|^2 .
+\]
+The shift by $1/2$ places the peak of each geometric sum at the center
+of the desired arc. We compare the energy $E_H$ with the energy after
+fixing one coordinate to zero. The following estimate is Draitsev's
+\texttt{energy\_bounds} \cite{draitsev}.
+
+\begin{samepage}
+\begin{lemma}\label{lem:energy}
+For every $X\subseteq H$ one has
+$\tfrac12 t|X|\le E_X\le 2t|X|$.
+\end{lemma}
+
+\begin{proof}
+Expand the square. Each diagonal pair contributes $t$. For $u\ne w$
+the contribution is a complex number of modulus
+$|K_t(d(u-w)\cdot\theta)|\le B$ by \eqref{eq:sep} and \eqref{eq:kernel}.
+Hence \(\bigl|E_X-t|X|\bigr|\le B|X|^2\). Now $|X|\le L^D$ and
+$2L^D B=2^{1+255n}\le t$, which gives the stated estimates.
+\end{proof}
+\end{samepage}
+
+\begin{proof}[Proof of Theorem~\ref{thm:prime}]
+For $j\notin I$ let $H_j=\{u\in H:u_j=0\}$. Separating the $j$th
+coordinate gives
+\[
+       |H_j|=|H|/L,\qquad
+       F_H(x)=F_{H_j}(x)K_L(x\theta_j+1/2).
+\]
+If $j$ fails the test \eqref{eq:test} at $x$, then
+$\dist{x\theta_j+1/2}\ge1/6$. By \eqref{eq:kernel},
+$|F_H(x)|^2\le9|F_{H_j}(x)|^2$.
+
+Suppose $x$ is blue. At least $2n$ coordinates fail the test, and fewer
+than $n$ were discarded. Summing the preceding inequality over the
+failures outside $I$ gives
+\begin{equation}\label{eq:miss}
+                n|F_H(x)|^2\le9\sum_{j\notin I}|F_{H_j}(x)|^2.
+\end{equation}
+If every term of the progression were blue, summation of \eqref{eq:miss}
+and Lemma~\ref{lem:energy} would give
+\[
+       \frac{nt|H|}{2}\le n E_H
+       \le 9\sum_{j\notin I}E_{H_j}
+       \le \frac{18Dt|H|}{L}.
+\]
+Since $0\in H$, this implies $nL\le36D$. But $256n>216n=36D$.
+The progression therefore contains a red term.
+\end{proof}
+
+\subsection*{Why the logarithm is squared}
+Draitsev's \texttt{miss\_one} \cite{draitsev} uses one failure per
+blue term. The resulting argument in \texttt{hit} requires $L>36D$. Counting $n$ failures in \eqref{eq:miss} requires
+only $L>36D/n=216$. Thus $L^D=2^{48n}$ with our choice of $L$.
+
+Next compare the bounds on the fraction of excluded vectors. With
+the parameters of Section~\ref{sec:intro}, the count in Draitsev's
+\texttt{select\_point} is
+\[
+   B^m\,2^D L^{2D^2}(4/B)^{m+1}
+       = 2^D L^{2D^2}4^{m+1}/B .
+\]
+The $B^m$ steps leave just one power of $B$ in the denominator.
+In Lemma~\ref{lem:count} we bound the number of steps by $q$
+and count pairs only on the $n$ prescribed coordinates. Since
+$q^2\le 2^{200n^2+2}\le B^n$, the bound is
+\[
+   q\,2^D L^{2Dn}(4/B)^n
+       \le 2^D L^{2Dn}4^n/B^{n/2}.
+\]
+This leaves enough powers of $B$ to take $B=2^{207n}$. The required
+progression length $2L^DB$ is then at most $2^{256n}$, while the
+modulus exceeds $2^{100n^2}$.
+
+\begin{proof}[Completion of the proof of Theorem~\ref{thm:main}]
+For $t\ge2^{768}$ the integer $n=\floor{(\log_2 t)/256}$ satisfies
+$n\ge3$ and $2^{256n}\le t$. Bertrand's postulate supplies a prime
+$q$ between $2^{100n^2}$ and twice that number. Theorem~\ref{thm:prime}
+gives $M(t)\ge q>2^{100n^2}$.
+\end{proof}
+
+In this range $\log_2 t<256(n+1)\le512n$. Thus
+$\log_2 M(t)>(100/512^2)(\log_2 t)^2$. More concretely, for every
+integer $k\ge0$,
+\[
+        t\ge2^{256(6k+3)}\quad\Longrightarrow\quad t^k<M(t)<\SW(t).
+\]
+Indeed, $n\ge6k+3$ gives $k\log_2 t\le512kn\le100n^2$.
+This makes the dependence on $k$ explicit in the growth statement
+discussed in Section~\ref{sec:intro}.
+
+\newpage
+\section{What Cao's estimates imply for cyclic groups}\label{sec:cao}
+We give a second derivation of the growth scale to clarify the relation
+to \cite{cao}. Cao's Theorem~1.1 concerns progressions of lengths $3$
+and $k$ in an interval. We derive a cyclic statement by adapting
+his lemmas in two steps. A translation ensures sum-freeness, and
+choosing the rotation on a grid ensures periodicity.
+
+\subsection*{The part we use from Cao}
+Let $h$ be a sufficiently large multiple of $1000$ and put
+\[
+   b=h/1000,\qquad H=\lceil e^{200h}\rceil,\qquad
+   \delta=10\cdot20^h e^{-200h}.
+\]
+Write $\mathbb T=\mathbb R/\ZZ$, and let $\mu$ denote uniform
+probability measure on $\mathbb T^h$. Let $S\subset\ZZ^h$ be the set
+of frequencies in the proof of \cite[Lemma~2.1]{cao}. For
+$\alpha\in\mathbb T^h$ put
+\[
+         R(\alpha)=\{\xi\in S:\dist{\xi\cdot\alpha}<\delta\},\qquad
+  \rho(\alpha)=\dim_{\mathbb Q}\operatorname{span}_{\mathbb Q}R(\alpha).
+\]
+By \cite[Lemmas 2.3 and 2.8]{cao}, there is a union $U$ of at most
+$\lceil e^{h/10}\rceil$ boxes of side $1/50$ in $\mathbb T^h$ such that
+\[
+ \rho(\alpha)< b
+ \quad\Longrightarrow\quad
+ \{x+j\alpha:j\in\ZZ,\ |j|\le H\}\cap U\ne\varnothing
+ \quad\text{for all }x\in\mathbb T^h.
+\]
+Indeed, take the boxes of radius $1/100$ in the maximum norm about the
+centers of Lemma~2.3. Applied to the span of $R(\alpha)$, that lemma
+gives a center and a small shift satisfying the phase condition of
+Lemma~2.8, which supplies the integer $j$.
+
+\subsection*{Making the target sum-free}
+Each triple of boxes contributes a box of side $3/50$ to $U-U-U$.
+Thus
+\[
+       \mu(U-U-U)\le\lceil e^{h/10}\rceil^3(3/50)^h<1 .
+\]
+Choose $s$ outside $U-U-U$. Then $U+s$ is sum-free, since for
+$u,v,w\in U$ the equation $(u+s)+(v+s)=w+s$ would give $s=w-u-v$.
+The hitting property survives translation because it holds for every $x$.
+
+\subsection*{Choosing a periodic rotation}
+Take a prime $e^{h^2/1000}<q\le2e^{h^2/1000}$ by Bertrand's postulate.
+We modify the random choice in \cite[Lemma~2.7]{cao} by taking $\theta$
+uniform on the grid $(\frac1q\ZZ/\ZZ)^h$. For each $1\le d<q$, the point
+$d\theta$ is uniform on the same grid.
+
+We have $|S|\le e^{100h}$ and $\|\xi\|_\infty\le e^{51h}$ for $\xi\in S$.
+For the second bound, Cao retains a frequency only if a product of $h$
+Fourier coefficients is at least $e^{-100h}$. Each factor is at most
+one and the factor at a nonzero integer $k$ is at most $400/k^2$.
+Add to $d\theta$ a uniform independent point of $[0,1/q)^h$ to obtain
+a uniform torus point $y$. For each $\xi\in S$ the phase changes by
+at most $h e^{51h}/q<\delta$.
+
+Fix $b$ frequencies in $S$ that are linearly independent over
+$\mathbb Q$. If they all lie in $R(d\theta)$, their phases at $y$
+are all within $2\delta$ of an integer. The matrix with these frequencies
+as rows has full row rank. It maps $\mathbb R^h$ onto $\mathbb R^b$
+and hence induces a surjection $\mathbb T^h\to\mathbb T^b$. The image
+of uniform measure is translation invariant, hence uniform. The
+probability of the phase condition is therefore at most $(4\delta)^b$.
+A union bound over steps and independent tuples gives
+\[
+\begin{aligned}
+   \Pr\Bigl(\max_{1\le d<q}\rho(d\theta)\ge b\Bigr)
+    &\le q\,|S|^b(4\delta)^b \\
+    &\le 2e^{h^2/1000}\bigl(40\cdot20^h e^{-100h}\bigr)^{h/1000}
+      <1
+\end{aligned}
+\]
+for large $h$. Choose $\theta$ outside this event. Since $q\theta=0$,
+the map $a\mapsto a\theta$ is a homomorphism on $\ZZ/q\ZZ$. The inverse
+image of $U+s$ is therefore sum-free. Apply the hitting property at
+$x=(a+Hd)\theta$ with step $d\theta$. The index $H+j$ lies between
+$0$ and $2H$, so this set meets every progression of length $2H+1$
+and nonzero step $d$. Taking the largest
+multiple $h$ of $1000$ with $2H+1\le t$ gives $h$ of order $\log t$
+and hence $\log M(t)\ge c'(\log t)^2$ for some $c'>0$.
+
+\newpage
+\section*{Formal verification and attribution}
+The Lean development proves Theorems~\ref{thm:main} and~\ref{thm:prime}
+and the explicit power bound in Section~\ref{sec:misses}. The deductions
+from earlier work in Sections~\ref{sec:intro} and~\ref{sec:cao} and
+the comparison of counts in Section~\ref{sec:misses} lie outside the
+formalization. The two theorems are proved directly.
+
+The Lean~4 project pins the compiler in \texttt{lean-toolchain} and
+the mathlib revision in \texttt{lakefile.toml}. To check all four files,
+run \texttt{lake build} in the project directory.
+
+In \texttt{Upper.lean} a red set modulo $q$ is a $q$-periodic predicate
+on the natural numbers. The steps range from $1$ to $q-1$. This file
+proves the upper bounds and the transfer to an interval used in
+Theorem~\ref{thm:main}. The proof of Theorem~\ref{thm:prime} spans
+\texttt{Torus.lean} and \texttt{Lower.lean} and concludes with
+\texttt{SchurHybrid.prime\_period}.
+
+The file \texttt{SchurPeriods.lean} defines both extremal functions in
+the namespace \texttt{Hybrid}. The theorems \texttt{largest\_period} and
+\texttt{SW\_spec} verify their defining properties. The main bounds are
+\texttt{factorial\_bounds}, \texttt{log\_squared} and
+\texttt{superpolynomial}. The expression for $n$ uses the integer
+base-two logarithm and integer division. The only axioms used by
+these results are \texttt{propext}, \texttt{Classical.choice} and
+\texttt{Quot.sound}.
+
+The character sums, triangular counting argument and sum-free criterion
+in \texttt{Torus.lean}, as well as part of the progression argument in
+\texttt{Lower.lean}, adapt Lean code by EugeneDraitsev \cite{draitsev}.
+The source notices and the Apache License, Version 2.0, accompany the code.
+
+\section*{Use of artificial intelligence}
+GPT-6.3 Astra is used to assist in this project, including selecting this question, developing the argument,
+searching for the cuts, writing the verification code and drafting the text.
+
+\begin{thebibliography}{4}
+\bibitem{buehler}
+K. Buehler, \emph{Schur--van der Waerden numbers: certified values
+through length 12}, \href{https://hexagonmath.org/2612.08628v1}{Hexagon
+2612.08628v1} (2026).
+
+\bibitem{cao}
+H. Cao, \emph{An improved lower bound for the van der Waerden number
+$w(3,k)$}, \href{https://arxiv.org/abs/2609.31798v1}{arXiv:2609.31798v1}
+(2026).
+
+\bibitem{draitsev}
+Draitsev (GitHub user \texttt{EugeneDraitsev}), \emph{Schur--van der Waerden hybrid
+numbers}, \href{https://github.com/lefttosolve2/open-math-agents/blob/0dcff864f520421e889831b15ca4bfe463bca45c/proofs/schur-van-der-waerden-hybrid-numbers.lean}{Lean proof},
+\href{https://github.com/lefttosolve2/open-math-agents/pull/348355}{Left to Solve,
+pull request 348355} (24 December 2026).
+
+\bibitem{schur}
+I. Schur, \emph{\"Uber die Kongruenz $x^m+y^m\equiv z^m\pmod p$},
+Jahresber. Dtsch. Math.-Ver. \textbf{25} (1916), 114--117.
+\end{thebibliography}
+\end{document}
